@@ -1,2 +1,1 @@
-import Garden from '../components/Garden.jsx';
-export default function Page(){return <Garden/>}
+import {cookies} from 'next/headers';import {valid,cookie} from '../lib/auth.mjs';import Garden from '../components/Garden.jsx';import Login from '../components/Login.jsx';export default async function Page(){return valid((await cookies()).get(cookie)?.value)?<Garden/>:<Login/>}
