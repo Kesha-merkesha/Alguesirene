@@ -2,16 +2,17 @@
 import {useEffect,useState,useRef} from 'react';
 import {economy} from '../lib/economy.mjs';
 import {createGame,production,species,buy,collect,validSave} from '../lib/game.mjs';
-import {localStore,KEY} from '../lib/storage.mjs';
+import {playerStore} from '../lib/storage.mjs';
 import Coral from './Coral.jsx';
 const num=n=>n.toLocaleString('ru-RU');
 const time=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
 const coinNames={bronze:'Бронза',silver:'Серебро',gold:'Золото'};
 function Coin({type}){return <span className={'coin '+type} aria-hidden="true">{type==='fish'?'◈':'✳'}</span>}
-export default function Garden(){
+export default function Garden({login}){
+ const localStore=playerStore(login), KEY=localStore.key;
  const [game,setGame]=useState(null), [now,setNow]=useState(0), [tab,setTab]=useState('garden'), [notice,setNotice]=useState(''), [saveStatus,setSaveStatus]=useState('Загрузка…');
  const stateRef=useRef(null), fileRef=useRef(null);
- useEffect(()=>{const t=Date.now(); let g;try{g=localStore.load()||createGame(t);localStore.save(g);setSaveStatus('Прогресс сохранён')}catch{g=createGame(t);setSaveStatus('Хранилище недоступно · экспортируй сохранение')};stateRef.current=g;setGame(g);setNow(t); const timer=setInterval(()=>setNow(Date.now()),500);const sync=e=>{if(e.key===KEY){try{const next=localStore.load();if(next){stateRef.current=next;setGame(next)}}catch{}}};window.addEventListener('storage',sync);return()=>{clearInterval(timer);window.removeEventListener('storage',sync)}},[]);
+ useEffect(()=>{const t=Date.now(); let g;try{g=localStore.load()||createGame(t);localStore.save(g);setSaveStatus('Прогресс сохранён')}catch{g=createGame(t);setSaveStatus('Хранилище недоступно · экспортируй сохранение')};stateRef.current=g;setGame(g);setNow(t); const timer=setInterval(()=>setNow(Date.now()),500);const sync=e=>{if(e.key===KEY){try{const next=localStore.load();if(next){stateRef.current=next;setGame(next)}}catch{}}};window.addEventListener('storage',sync);return()=>{clearInterval(timer);window.removeEventListener('storage',sync)}},[login]);
  function commit(fn,msg){const t=Date.now();let prev=stateRef.current;try{prev=localStore.load()||prev}catch{};const next=fn(prev,t);if(next===prev){setNotice('Действие сейчас недоступно.');return}stateRef.current=next;setGame(next);setNow(t);try{localStore.save(next);setSaveStatus('Прогресс сохранён')}catch{setSaveStatus('Не удалось сохранить · экспортируй прогресс')};setNotice(msg)}
  useEffect(()=>{if(!notice)return;const t=setTimeout(()=>setNotice(''),4200);return()=>clearTimeout(t)},[notice]);
  function exportSave(){const url=URL.createObjectURL(new Blob([JSON.stringify(stateRef.current,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='alguesirene-save.json';a.click();URL.revokeObjectURL(url)}
@@ -19,7 +20,7 @@ export default function Garden(){
  const ready=game?.corals.filter(c=>production(c,now).ready>0)||[];
  const totalReady=game?.corals.reduce((a,c)=>a+production(c,now).ready,0)||0;
  return <main className="shell">
- <header className="top"><div className="brand"><div className="brand-mark">✳</div><div><div className="wordmark">Alguesirène<span>✧</span></div><div className="submark">ПОДВОДНОЕ ХОЗЯЙСТВО</div></div></div><div className="version">● &nbsp; 0.1.0</div></header>
+ <header className="top"><div className="brand"><div className="brand-mark">✳</div><div><div className="wordmark">Alguesirène<span>✧</span></div><div className="submark">ПОДВОДНОЕ ХОЗЯЙСТВО</div></div></div><div className="version">{login} · 0.1.0 <form action="/api/logout" method="post"><button className="secondary">Выйти</button></form></div></header>
  <section className="wallet" aria-label="Кошелёк">
  <div className="balance fish-balance"><Coin type="fish"/><div><span>Рыбки</span><strong>{game?num(game.fish):'—'}</strong></div></div>
  {Object.keys(coinNames).map(k=><div key={k} className="balance"><Coin type={k}/><div><span>{coinNames[k]}</span><strong>{game?num(game.coins[k]):'—'}</strong></div></div>)}
