@@ -1,0 +1,1 @@
+import {NextResponse} from 'next/server';import {cookie} from '../../../lib/auth.mjs';export async function POST(req){const res=NextResponse.redirect(new URL('/',req.url),303);res.cookies.set(cookie,'',{path:'/',maxAge:0,httpOnly:true,sameSite:'strict',secure:process.env.NODE_ENV==='production'});return res}
